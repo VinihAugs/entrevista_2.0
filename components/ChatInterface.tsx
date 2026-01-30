@@ -217,12 +217,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
 
       <div
         ref={scrollRef}
-        className="flex-grow overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 space-y-2 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.08),_transparent_55%),radial-gradient(ellipse_at_bottom,_rgba(16,185,129,0.06),_transparent_60%)]"
+        className="flex-grow min-w-0 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6 space-y-2 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.08),_transparent_55%),radial-gradient(ellipse_at_bottom,_rgba(16,185,129,0.06),_transparent_60%)]"
       >
         {error && (
           <div className="bg-rose-500/10 border border-rose-500/20 text-rose-200 rounded-2xl p-4">
             <p className="text-sm font-semibold">Erro</p>
-            <p className="text-sm text-rose-200/90 mt-1 whitespace-pre-wrap">{error}</p>
+            <p className="text-sm text-rose-200/90 mt-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{error}</p>
             {isInCooldown && (
               <p className="text-xs text-rose-200/70 mt-2">
                 Aguarde <span className="font-semibold">{cooldownSecondsLeft}s</span> e tente novamente.
@@ -253,7 +253,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
                 Trocar chave da API
               </button>
             </div>
-            <p className="text-xs text-rose-200/70 mt-2">
+            <p className="text-xs text-rose-200/70 mt-2 break-words [overflow-wrap:anywhere]">
               Dica: se `http://localhost:3000` ficar carregando no Windows, teste `http://127.0.0.1:3000`.
             </p>
           </div>
@@ -264,14 +264,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
               key={idx} 
               initial={{ opacity: 0, x: msg.role === 'user' ? 20 : -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              className={`flex min-w-0 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div className={`max-w-[88%] px-4 py-2.5 rounded-2xl shadow-sm ${
+              <div className={`max-w-[88%] min-w-0 px-4 py-2.5 rounded-2xl shadow-sm ${
                 msg.role === 'user' 
                   ? 'bg-emerald-500/90 text-white rounded-tr-md shadow-emerald-500/10' 
                   : 'bg-slate-900/75 text-slate-100 rounded-tl-md border border-white/5'
               }`}>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                   {msg.role === 'model'
                     ? formatModelMessageForDisplay(msg.content)
                     : msg.content.trim()}
@@ -320,7 +320,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
           disabled={isLoading || !input.trim() || !chatRef.current || isInCooldown}
           className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white w-14 h-14 flex items-center justify-center rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-95 flex-shrink-0"
         >
-          <svg className="w-6 h-6 rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-6 h-6 rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
         </button>
