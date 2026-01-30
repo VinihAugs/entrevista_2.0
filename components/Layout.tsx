@@ -30,7 +30,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       
       <footer className="mt-6 text-slate-600 text-xs tracking-wide relative z-10 flex items-center gap-2">
         <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
-        Powered by Gemini 3 Pro • Engineered for Excellence
+        Projeto desenvolvido por Vinicius Augusto para auxilio e treinamento de entrevista de emprego.
         <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
       </footer>
     </div>
