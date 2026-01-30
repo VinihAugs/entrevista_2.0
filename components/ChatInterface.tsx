@@ -215,7 +215,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         </div>
       </div>
 
-      <div ref={scrollRef} className="flex-grow overflow-y-auto p-6 space-y-6">
+      <div
+        ref={scrollRef}
+        className="flex-grow overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 space-y-2 bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.08),_transparent_55%),radial-gradient(ellipse_at_bottom,_rgba(16,185,129,0.06),_transparent_60%)]"
+      >
         {error && (
           <div className="bg-rose-500/10 border border-rose-500/20 text-rose-200 rounded-2xl p-4">
             <p className="text-sm font-semibold">Erro</p>
@@ -263,12 +266,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
               animate={{ opacity: 1, x: 0 }}
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
-              <div className={`max-w-[80%] p-5 rounded-3xl ${
+              <div className={`max-w-[88%] px-4 py-2.5 rounded-2xl shadow-sm ${
                 msg.role === 'user' 
-                  ? 'bg-indigo-600 text-white rounded-tr-none shadow-xl shadow-indigo-600/10' 
-                  : 'bg-slate-800/80 text-slate-200 rounded-tl-none border border-white/5 shadow-lg'
+                  ? 'bg-emerald-500/90 text-white rounded-tr-md shadow-emerald-500/10' 
+                  : 'bg-slate-900/75 text-slate-100 rounded-tl-md border border-white/5'
               }`}>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                   {msg.role === 'model'
                     ? formatModelMessageForDisplay(msg.content)
                     : msg.content.trim()}
@@ -279,7 +282,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         </AnimatePresence>
         {isLoading && (
           <div className="flex justify-start">
-            <div className="bg-slate-800/80 p-4 rounded-3xl rounded-tl-none border border-white/5">
+            <div className="bg-slate-900/75 px-4 py-2.5 rounded-2xl rounded-tl-md border border-white/5">
               <div className="flex gap-1.5">
                 <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce"></div>
                 <div className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-bounce [animation-delay:0.2s]"></div>
@@ -290,7 +293,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         )}
       </div>
 
-      <form onSubmit={handleSend} className="p-6 bg-slate-900/60 border-t border-white/5 flex gap-3 items-end">
+      <form onSubmit={handleSend} className="p-4 sm:p-6 bg-slate-900/60 border-t border-white/5 flex gap-3 items-end">
         <textarea
           ref={textareaRef}
           value={input}
@@ -308,20 +311,23 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
               (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit();
             }
           }}
-          placeholder="Responda ao entrevistador... (Shift+Enter para quebrar linha)"
-          className="flex-grow p-4 bg-slate-950/50 border border-slate-800 rounded-2xl text-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all placeholder:text-slate-600 resize-none max-h-40"
+          placeholder="Digite uma mensagem"
+          className="flex-grow min-h-[56px] p-4 bg-slate-950/50 border border-slate-800 rounded-2xl text-slate-200 focus:ring-2 focus:ring-indigo-500/40 outline-none transition-all placeholder:text-slate-600 resize-none max-h-40 leading-5"
           disabled={isLoading || !chatRef.current}
         />
         <button 
           type="submit"
           disabled={isLoading || !input.trim() || !chatRef.current || isInCooldown}
-          className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white w-14 h-14 flex items-center justify-center rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
+          className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white w-14 h-14 flex items-center justify-center rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-95 flex-shrink-0"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
         </button>
       </form>
+      <div className="px-4 sm:px-6 pb-4 text-[11px] text-slate-500 bg-slate-900/60">
+        Enter envia • Shift+Enter quebra linha
+      </div>
     </motion.div>
   );
 };

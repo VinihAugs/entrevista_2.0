@@ -1,7 +1,7 @@
 
 import React from 'react';
 
-export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const Layout: React.FC<{ children: React.ReactNode; hideFooter?: boolean }> = ({ children, hideFooter }) => {
   return (
     <div className="h-[100svh] bg-slate-950 selection:bg-indigo-500/30 flex flex-col items-center px-4 py-4 md:px-8 md:py-6 relative overflow-hidden">
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/10 blur-[120px] rounded-full"></div>
@@ -27,11 +27,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {children}
       </main>
       
-      <footer className="mt-6 text-slate-600 text-xs tracking-wide relative z-10 flex items-center gap-2">
-        <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
-        Projeto desenvolvido por Vinicius Augusto para auxilio e treinamento de entrevista de emprego.
-        <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
-      </footer>
+      {!hideFooter && (
+        <footer className="mt-6 text-slate-600 text-xs tracking-wide relative z-10 flex items-center gap-2">
+          <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
+          Projeto desenvolvido por Vinicius Augusto para auxilio e treinamento de entrevista de emprego.
+          <span className="w-1 h-1 rounded-full bg-indigo-500"></span>
+        </footer>
+      )}
     </div>
   );
 };

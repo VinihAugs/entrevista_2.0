@@ -57,7 +57,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <Layout>
+    <Layout hideFooter={step === 'chat'}>
       {step === 'apiKey' && (
         <StepApiKey onContinue={handleApiKeyContinue} />
       )}
