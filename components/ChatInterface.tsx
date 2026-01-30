@@ -320,14 +320,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
           disabled={isLoading || !input.trim() || !chatRef.current || isInCooldown}
           className="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white w-14 h-14 flex items-center justify-center rounded-2xl transition-all shadow-lg shadow-indigo-600/20 active:scale-95 flex-shrink-0"
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-6 h-6 rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
           </svg>
         </button>
       </form>
-      <div className="px-4 sm:px-6 pb-4 text-[11px] text-slate-500 bg-slate-900/60">
-        Enter envia • Shift+Enter quebra linha
-      </div>
     </motion.div>
   );
 };
