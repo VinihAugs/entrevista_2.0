@@ -86,8 +86,13 @@ export const StepConfig: React.FC<StepConfigProps> = ({ onStart }) => {
 
   useEffect(() => {
     if (config.interviewer === InterviewerType.TEST) {
-      setConfig(prev => ({ ...prev, isTestEnabled: true, questionCount: 5 }));
+      setConfig((prev) => ({ ...prev, isTestEnabled: true, questionCount: 2 }));
+      return;
     }
+    setConfig((prev) => ({
+      ...prev,
+      questionCount: prev.questionCount === 1 || prev.questionCount === 2 ? 5 : prev.questionCount,
+    }));
   }, [config.interviewer]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -113,13 +118,17 @@ export const StepConfig: React.FC<StepConfigProps> = ({ onStart }) => {
     { label: 'Español', value: 'Espanhol' },
   ];
 
+  const isTestMode = config.interviewer === InterviewerType.TEST;
+  const quantityOptions = isTestMode
+    ? ([1, 2] as const)
+    : ([5, 10] as const);
+
   return (
     <motion.div 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       className="relative bg-slate-900/40 backdrop-blur-xl rounded-[2.5rem] shadow-2xl border border-white/5 overflow-hidden h-full flex flex-col"
     >
-      {/* Progress Bar */}
       <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-800">
         <motion.div 
           initial={{ width: 0 }}
@@ -184,17 +193,18 @@ export const StepConfig: React.FC<StepConfigProps> = ({ onStart }) => {
               />
 
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-tighter ml-1">Volume da Entrevista</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-tighter ml-1">
+                  {isTestMode ? 'Quantidade' : 'Volume da Entrevista'}
+                </label>
                 <div className="flex gap-4">
-                  {[5, 10].map(count => (
+                  {quantityOptions.map((count) => (
                     <button
                       key={count}
                       type="button"
-                      disabled={config.interviewer === InterviewerType.TEST}
-                      onClick={() => setConfig({...config, questionCount: count as 5|10})}
+                      onClick={() => setConfig({ ...config, questionCount: count })}
                       className={`flex-1 p-4 rounded-2xl border transition-all ${config.questionCount === count ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/20' : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:bg-slate-800/50'}`}
                     >
-                      {count} Perguntas
+                      {isTestMode ? `${count} ${count === 1 ? 'Teste' : 'Testes'}` : `${count} Perguntas`}
                     </button>
                   ))}
                 </div>
@@ -215,12 +225,16 @@ export const StepConfig: React.FC<StepConfigProps> = ({ onStart }) => {
             <div className="flex items-center justify-between p-6 bg-indigo-500/5 border border-indigo-500/10 rounded-3xl">
               <div className="flex flex-col">
                 <span className="text-sm font-bold text-slate-200">Incluir Desafio Prático?</span>
-                <span className="text-xs text-slate-500">Adiciona uma etapa técnica de resolução.</span>
+                <span className="text-xs text-slate-500">
+                  {isTestMode
+                    ? 'Obrigatório no Simulador de Testes (travado).'
+                    : 'Adiciona uma etapa técnica de resolução.'}
+                </span>
               </div>
               <button
                 type="button"
-                disabled={config.interviewer === InterviewerType.TEST}
-                onClick={() => setConfig({...config, isTestEnabled: !config.isTestEnabled})}
+                disabled={isTestMode}
+                onClick={() => setConfig({ ...config, isTestEnabled: !config.isTestEnabled })}
                 className={`relative w-14 h-8 rounded-full transition-colors ${config.isTestEnabled ? 'bg-indigo-600' : 'bg-slate-700'}`}
               >
                 <motion.div 

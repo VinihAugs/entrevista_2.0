@@ -65,6 +65,10 @@ npm run preview
 
 > Dica: a aplicação também permite informar a chave via interface e persistir no `localStorage` do navegador (útil para quem não quer configurar `.env.local`).
 
+## Limites (free tier)
+
+Se você usar uma chave no **free tier**, o Gemini aplica **limite de requisições por minuto** (ex.: ~20 req/min). Nesse caso, a UI pode mostrar mensagens como **“You exceeded your current quota… Please retry in 59s”** — basta **aguardar** e tentar novamente, ou usar uma chave/projeto com **billing** habilitado para aumentar limites.
+
 ## Estrutura do projeto
 
 - **`components/`**: telas e componentes (configuração, chat, relatório, layout).

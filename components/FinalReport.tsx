@@ -50,7 +50,6 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
         doc.rect(0, 0, pageWidth, 28, 'F');
 
         if (logo) {
-          // logo quadrado 14x14
           doc.addImage(logo, 'PNG', margin, 7, 14, 14);
         }
         doc.setTextColor(255, 255, 255);
@@ -74,7 +73,6 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
       addPageHeader('Relatório em PDF');
       let y = 36;
 
-      // Cabeçalho com contexto
       doc.setTextColor(35, 45, 60);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
@@ -98,7 +96,6 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
 
       y += 3;
 
-      // Transcrição
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
       doc.setTextColor(35, 45, 60);
@@ -133,7 +130,6 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
         y += 2;
       });
 
-      // Feedback final
       y = ensureSpace(y, 12);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
@@ -150,7 +146,6 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
       if (report.weaknesses?.length) writeBlock('Pontos a Melhorar', report.weaknesses.map((w) => `• ${w}`).join('\n'));
       writeBlock('Recomendações', report.areasForImprovement);
 
-      // Rodapé
       const pageCount = doc.getNumberOfPages();
       for (let p = 1; p <= pageCount; p++) {
         doc.setPage(p);

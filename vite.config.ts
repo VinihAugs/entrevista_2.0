@@ -7,8 +7,6 @@ export default defineConfig(({ mode }) => {
     return {
       server: {
         port: 3000,
-        // Evita "loading infinito" em alguns Windows quando `localhost` resolve primeiro para IPv6 (::1)
-        // e a conexão IPv6 fica pendurada. Forçando IPv4, o navegador tende a cair rápido para 127.0.0.1.
         host: '127.0.0.1',
       },
       plugins: [react()],

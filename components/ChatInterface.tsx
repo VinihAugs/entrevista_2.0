@@ -24,6 +24,26 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   const pendingSendRef = useRef<string | null>(null);
   const retryCountRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const initGuardRef = useRef<string | null>(null);
+  const callTimestampsRef = useRef<number[]>([]);
+
+  const LOCAL_RATE_LIMIT_PER_MINUTE = 18;
+  const RATE_WINDOW_MS = 60_000;
+
+  const getLocalRateLimitWaitSeconds = useCallback((): number => {
+    const now = Date.now();
+    const pruned = callTimestampsRef.current.filter((t) => now - t < RATE_WINDOW_MS);
+    callTimestampsRef.current = pruned;
+    if (pruned.length < LOCAL_RATE_LIMIT_PER_MINUTE) return 0;
+    const oldest = pruned[0];
+    const waitMs = RATE_WINDOW_MS - (now - oldest);
+    return Math.max(1, Math.ceil(waitMs / 1000));
+  }, []);
+
+  const registerApiCall = useCallback(() => {
+    const now = Date.now();
+    callTimestampsRef.current = [...callTimestampsRef.current, now].filter((t) => now - t < RATE_WINDOW_MS);
+  }, []);
 
   const parseRetryAfterSeconds = useCallback((s: string): number | null => {
     const m = s.match(/retry in\s+([\d.]+)s/i);
@@ -46,19 +66,33 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     if (lower.includes('api key not valid') || lower.includes('api_key_invalid')) {
       return 'Sua chave do Gemini (GEMINI_API_KEY) é inválida. Volte na tela de configuração e cole uma chave válida.';
     }
-    if (lower.includes('exceeded your current quota') || lower.includes('quota exceeded')) {
+    const retryAfter = parseRetryAfterSeconds(raw);
+    const isRateLimit =
+      lower.includes('rate limit') ||
+      lower.includes('too many requests') ||
+      lower.includes('resource_exhausted') ||
+      Boolean(retryAfter);
+
+    if (isRateLimit) {
       const retryAfter = parseRetryAfterSeconds(raw);
       return [
-        'Você atingiu o limite (quota) dessa chave/projeto no Gemini.',
-        'Isso acontece quando o projeto está sem cota ativa (ex.: limite 0), sem billing habilitado, ou quando a cota do plano acabou.',
-        'Ajuste no Google AI Studio/Console (plano/billing/quotas) ou troque a chave.',
+        'Limite de requisições do Gemini atingido (rate limit).',
+        'No free tier isso costuma acontecer ao ultrapassar o limite por minuto (ex.: 20 req/min).',
         retryAfter ? `Sugestão: aguarde ${retryAfter}s e tente novamente.` : null,
+        'Dica: se isso acontecer com frequência, use uma chave/projeto com billing habilitado ou reduza a quantidade de tentativas em sequência.',
         'Links úteis:',
         '- ai.google.dev/gemini-api/docs/rate-limits',
-        '- ai.dev/rate-limit',
       ]
         .filter(Boolean)
         .join('\n');
+    }
+    if (lower.includes('exceeded your current quota') || lower.includes('quota exceeded')) {
+      return [
+        'Quota do Gemini excedida para essa chave/projeto.',
+        'Verifique no Google AI Studio/Console se seu projeto tem cota ativa e, se necessário, billing habilitado.',
+        'Se preferir, troque a chave da API aqui na aplicação.',
+        'Link: ai.google.dev/gemini-api/docs/rate-limits',
+      ].join('\n');
     }
     if (lower.includes('key') && lower.includes('invalid')) {
       return 'Não consegui autenticar no Gemini. Verifique sua GEMINI_API_KEY e tente novamente.';
@@ -98,6 +132,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     if (!pendingSendRef.current || !chatRef.current) return;
     if (isInCooldown) return;
     if (retryCountRef.current >= 5) return;
+    const localWait = getLocalRateLimitWaitSeconds();
+    if (localWait > 0) {
+      setCooldownUntil(Date.now() + localWait * 1000);
+      setError(
+        [
+          'Limite local de requisições atingido para evitar estourar o rate limit do Gemini.',
+          `Aguarde ${localWait}s e tente novamente.`,
+        ].join('\n')
+      );
+      return;
+    }
 
     const msg = pendingSendRef.current;
     pendingSendRef.current = null;
@@ -105,6 +150,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     setIsLoading(true);
     setError(null);
     try {
+      registerApiCall();
       const response: GenerateContentResponse = await chatRef.current.sendMessage({ message: msg });
       const content = response.text || '';
       setMessages((prev) => [...prev, { role: 'model', content }]);
@@ -121,15 +167,31 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
 
   useEffect(() => {
     const initChat = async () => {
+      const guardKey = JSON.stringify({ retrySeed, config });
+      if (initGuardRef.current === guardKey) return;
+      initGuardRef.current = guardKey;
+
       setIsLoading(true);
       setError(null);
       setCooldownUntil(null);
       pendingSendRef.current = null;
       retryCountRef.current = 0;
       try {
+        const localWait = getLocalRateLimitWaitSeconds();
+        if (localWait > 0) {
+          setCooldownUntil(Date.now() + localWait * 1000);
+          setError(
+            [
+              'Limite local de requisições atingido para evitar estourar o rate limit do Gemini.',
+              `Aguarde ${localWait}s e tente novamente.`,
+            ].join('\n')
+          );
+          return;
+        }
         const chat = startInterviewChat(config);
         chatRef.current = chat;
-        
+
+        registerApiCall();
         const response: GenerateContentResponse = await chat.sendMessage({ 
           message: `Olá, sou o candidato ${config.userName}. Vamos iniciar a entrevista.` 
         });
@@ -140,16 +202,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         const raw = error instanceof Error ? error.message : String(error ?? '');
         setCooldownFromError(raw);
         setError(toErrorMessage(error));
-        if (raw.toLowerCase().includes('retry in')) {
-          const secs = parseRetryAfterSeconds(raw) ?? 1;
-          window.setTimeout(() => setRetrySeed((v) => v + 1), Math.min(60000, secs * 1000));
-        }
       } finally {
         setIsLoading(false);
       }
     };
     initChat();
-  }, [config, retrySeed, parseRetryAfterSeconds, setCooldownFromError, toErrorMessage]);
+  }, [
+    config,
+    retrySeed,
+    parseRetryAfterSeconds,
+    setCooldownFromError,
+    toErrorMessage,
+    getLocalRateLimitWaitSeconds,
+    registerApiCall,
+  ]);
 
   useEffect(() => {
     if (isInCooldown) return;
@@ -166,6 +232,17 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     e.preventDefault();
     if (isInCooldown) return;
     if (!input.trim() || isLoading || !chatRef.current) return;
+    const localWait = getLocalRateLimitWaitSeconds();
+    if (localWait > 0) {
+      setCooldownUntil(Date.now() + localWait * 1000);
+      setError(
+        [
+          'Limite local de requisições atingido para evitar estourar o rate limit do Gemini.',
+          `Aguarde ${localWait}s e tente novamente.`,
+        ].join('\n')
+      );
+      return;
+    }
 
     const userMsg = input.trim();
     setInput('');
@@ -175,6 +252,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     setError(null);
 
     try {
+      registerApiCall();
       const response: GenerateContentResponse = await chatRef.current.sendMessage({ message: userMsg });
       const content = response.text || '';
       const finalMessages: ChatMessage[] = [...newMessages, { role: 'model', content }];

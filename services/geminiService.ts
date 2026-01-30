@@ -34,8 +34,18 @@ export const startInterviewChat = (config: InterviewConfig): Chat => {
     2. Faça uma pergunta por vez. 
     3. Aguarde a resposta do usuário antes de prosseguir.
     4. Para cada resposta do usuário, forneça um breve feedback/correção ANTES de fazer a próxima pergunta.
-    5. No total, você fará ${config.interviewer === 'Teste' ? '2 testes práticos' : config.questionCount + ' perguntas'}.
-    6. Se o modo for "Teste", apresente desafios técnicos/lógicos claros para resolução.
+    5. No total, você fará ${
+      config.interviewer === 'Teste'
+        ? `${config.questionCount} ${config.questionCount === 1 ? 'teste prático' : 'testes práticos'}`
+        : `${config.questionCount} perguntas`
+    }.
+    6. Se o modo for "Teste", apresente desafios técnicos/lógicos claros e realistas para resolução.
+       - O teste PRECISA ser totalmente respondível via chat, sem depender de rodar código, baixar arquivos, abrir links, IDE, ou recursos externos.
+       - Use enunciado objetivo, contexto real da vaga, restrições e critérios de avaliação.
+       - Peça a resposta em formato que caiba no chat (ex.: raciocínio passo a passo + pseudocódigo/trecho de código + casos de teste).
+       - Inclua exemplos de entrada/saída quando fizer sentido e defina claramente o que é esperado.
+       - Corrija como questão: aponte acertos, erros, gaps, e sugira melhoria antes do próximo teste.
+    6.1. Se NÃO for modo "Teste" e "Incluir Desafio Prático" estiver habilitado, inclua pelo menos 1 desafio prático como uma das perguntas (mantendo a regra de uma por vez).
     7. Quando terminar todas as perguntas, diga claramente "ENTREVISTA_CONCLUIDA".
     
     FORMATO DA RESPOSTA:
@@ -45,7 +55,6 @@ export const startInterviewChat = (config: InterviewConfig): Chat => {
   `;
 
   return ai.chats.create({
-    // Alinhado com o projeto referência (interview-app-main): modelo mais leve e com quota/free-tier mais comum
     model: 'gemini-2.5-flash',
     config: {
       systemInstruction,
@@ -91,6 +100,5 @@ export const generateFinalReport = async (history: ChatMessage[], config: Interv
     }
   });
 
-  // response.text is a property, not a method.
   return JSON.parse(response.text || '{}') as FinalFeedback;
 };

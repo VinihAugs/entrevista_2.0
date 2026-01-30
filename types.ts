@@ -21,7 +21,7 @@ export interface InterviewConfig {
   requirements: string;
   userName: string;
   language: string;
-  questionCount: 5 | 10;
+  questionCount: 1 | 2 | 5 | 10;
   isTestEnabled: boolean;
 }
 
