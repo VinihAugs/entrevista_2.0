@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { InterviewConfig, ChatMessage } from '../types';
 import { startInterviewChat } from '../services/geminiService';
@@ -25,24 +25,22 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   const retryCountRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const parseRetryAfterSeconds = (s: string): number | null => {
+  const parseRetryAfterSeconds = useCallback((s: string): number | null => {
     const m = s.match(/retry in\s+([\d.]+)s/i);
     if (!m?.[1]) return null;
     const n = Number(m[1]);
     return Number.isFinite(n) ? Math.max(0, Math.ceil(n)) : null;
-  };
+  }, []);
 
-  const toErrorMessage = (e: unknown): string => {
+  const toErrorMessage = useCallback(
+    (e: unknown): string => {
     const raw = e instanceof Error ? e.message : String(e ?? '');
 
-    // Alguns erros vêm como JSON stringificado no message
     try {
       const parsed = JSON.parse(raw) as any;
       const msg = parsed?.error?.message;
       if (typeof msg === 'string' && msg.trim()) return msg;
-    } catch {
-      // ignore
-    }
+    } catch {}
 
     const lower = raw.toLowerCase();
     if (lower.includes('api key not valid') || lower.includes('api_key_invalid')) {
@@ -67,15 +65,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     }
 
     return raw || 'Ocorreu um erro inesperado ao iniciar a entrevista.';
-  };
+    },
+    [parseRetryAfterSeconds]
+  );
 
-  const setCooldownFromError = (raw: string) => {
+  const setCooldownFromError = useCallback(
+    (raw: string) => {
     const lower = raw.toLowerCase();
     if (!lower.includes('retry in')) return;
     const secs = parseRetryAfterSeconds(raw);
     if (!secs) return;
     setCooldownUntil(Date.now() + secs * 1000);
-  };
+    },
+    [parseRetryAfterSeconds]
+  );
 
   const isInCooldown = useMemo(() => cooldownUntil !== null && Date.now() < cooldownUntil, [cooldownUntil]);
   const cooldownSecondsLeft = useMemo(
@@ -86,13 +89,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   useEffect(() => {
     if (!isInCooldown) return;
     const t = window.setInterval(() => {
-      // força re-render pra atualizar o contador
       setCooldownUntil((v) => (v === null ? null : v));
     }, 250);
     return () => window.clearInterval(t);
   }, [isInCooldown]);
 
-  const sendPendingIfAny = async () => {
+  const sendPendingIfAny = useCallback(async () => {
     if (!pendingSendRef.current || !chatRef.current) return;
     if (isInCooldown) return;
     if (retryCountRef.current >= 5) return;
@@ -109,14 +111,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
       retryCountRef.current = 0;
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err ?? '');
-      // se ainda está em rate limit, reagenda
       pendingSendRef.current = msg;
       setCooldownFromError(raw);
       setError(toErrorMessage(err));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [isInCooldown, setCooldownFromError, toErrorMessage]);
 
   useEffect(() => {
     const initChat = async () => {
@@ -139,7 +140,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         const raw = error instanceof Error ? error.message : String(error ?? '');
         setCooldownFromError(raw);
         setError(toErrorMessage(error));
-        // Auto-retry quando o erro pede "retry in Xs"
         if (raw.toLowerCase().includes('retry in')) {
           const secs = parseRetryAfterSeconds(raw) ?? 1;
           window.setTimeout(() => setRetrySeed((v) => v + 1), Math.min(60000, secs * 1000));
@@ -149,14 +149,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
       }
     };
     initChat();
-  }, [config, retrySeed]);
+  }, [config, retrySeed, parseRetryAfterSeconds, setCooldownFromError, toErrorMessage]);
 
-  // Quando o cooldown expira, tenta reenviar a última mensagem que falhou (sem duplicar o "user").
   useEffect(() => {
     if (isInCooldown) return;
     void sendPendingIfAny();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isInCooldown]);
+  }, [isInCooldown, sendPendingIfAny]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -190,7 +188,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
       const raw = error instanceof Error ? error.message : String(error ?? '');
       setCooldownFromError(raw);
       setError(toErrorMessage(error));
-      // guarda a última mensagem do usuário para reenviar automaticamente quando liberar
       pendingSendRef.current = userMsg;
     } finally {
       setIsLoading(false);
@@ -239,7 +236,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
               <button
                 type="button"
                 onClick={() => {
-                  // se tinha uma mensagem pendente, tentamos reenviar agora (se não estiver em cooldown)
                   void sendPendingIfAny();
                 }}
                 className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-white"
@@ -302,13 +298,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
           onChange={(e) => {
             setInput(e.target.value);
             if (error) setError(null);
-            // auto-resize
             const el = e.currentTarget;
             el.style.height = 'auto';
             el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
           }}
           onKeyDown={(e) => {
-            // Enter envia, Shift+Enter quebra linha
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit();

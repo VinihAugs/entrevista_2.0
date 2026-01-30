@@ -4,7 +4,6 @@ import React from 'react';
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <div className="h-[100svh] bg-slate-950 selection:bg-indigo-500/30 flex flex-col items-center px-4 py-4 md:px-8 md:py-6 relative overflow-hidden">
-      {/* Background Decorative Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-600/10 blur-[120px] rounded-full"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/10 blur-[120px] rounded-full"></div>
 
