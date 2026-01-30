@@ -79,6 +79,18 @@ export const StepApiKey: React.FC<StepApiKeyProps> = ({ onContinue }) => {
               <p className="text-[11px] text-slate-500">
                 A chave fica salva apenas no seu navegador (localStorage). Você pode trocar depois quando quiser.
               </p>
+              <p className="text-[11px] text-slate-500">
+                Não tem uma chave?{' '}
+                <a
+                  href="https://aistudio.google.com/api-keys"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-indigo-300 hover:text-indigo-200 underline underline-offset-2"
+                >
+                  Crie a sua aqui
+                </a>
+                .
+              </p>
             </div>
           </div>
 
