@@ -19,6 +19,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   const [error, setError] = useState<string | null>(null);
   const [retrySeed, setRetrySeed] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const chatRef = useRef<Chat | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingSendRef = useRef<string | null>(null);
@@ -109,24 +110,39 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     if (!lower.includes('retry in')) return;
     const secs = parseRetryAfterSeconds(raw);
     if (!secs) return;
-    setCooldownUntil(Date.now() + secs * 1000);
+    // pequeno buffer para evitar bater no limite no exato milissegundo
+    setCooldownUntil(Date.now() + secs * 1000 + 250);
     },
     [parseRetryAfterSeconds]
   );
 
-  const isInCooldown = useMemo(() => cooldownUntil !== null && Date.now() < cooldownUntil, [cooldownUntil]);
+  const isInCooldown = useMemo(
+    () => cooldownUntil !== null && nowTick < cooldownUntil,
+    [cooldownUntil, nowTick]
+  );
   const cooldownSecondsLeft = useMemo(
-    () => (cooldownUntil === null ? 0 : Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000))),
-    [cooldownUntil]
+    () => (cooldownUntil === null ? 0 : Math.max(0, Math.ceil((cooldownUntil - nowTick) / 1000))),
+    [cooldownUntil, nowTick]
   );
 
   useEffect(() => {
-    if (!isInCooldown) return;
-    const t = window.setInterval(() => {
-      setCooldownUntil((v) => (v === null ? null : v));
-    }, 250);
-    return () => window.clearInterval(t);
-  }, [isInCooldown]);
+    if (cooldownUntil === null) return;
+
+    // tick para re-renderizar o contador e destravar quando passar do tempo
+    const interval = window.setInterval(() => setNowTick(Date.now()), 250);
+
+    // garante liberação mesmo se o tab estiver em background (interval pode atrasar)
+    const timeoutMs = Math.max(0, cooldownUntil - Date.now());
+    const timeout = window.setTimeout(() => {
+      setNowTick(Date.now());
+      setCooldownUntil((v) => (v !== null && Date.now() >= v ? null : v));
+    }, timeoutMs + 50);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+    };
+  }, [cooldownUntil]);
 
   const sendPendingIfAny = useCallback(async () => {
     if (!pendingSendRef.current || !chatRef.current) return;
@@ -218,9 +234,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   ]);
 
   useEffect(() => {
-    if (isInCooldown) return;
-    void sendPendingIfAny();
-  }, [isInCooldown, sendPendingIfAny]);
+    // Não reenviar automaticamente a última mensagem.
+    // Motivo: em caso de rate limit/quota, isso pode gerar chamadas involuntárias e esgotar cota rapidamente.
+    // O reenvio deve ser manual via botão "Reenviar última mensagem".
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
