@@ -2,8 +2,7 @@
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { InterviewConfig, ChatMessage } from '../types';
-import { startInterviewChat } from '../services/geminiService';
-import { Chat, GenerateContentResponse } from '@google/genai';
+import { startInterviewChat, InterviewChat, InterviewResponse } from '../services/geminiService';
 import { formatModelMessageForDisplay } from '@/utils/chatParsing';
 
 interface ChatInterfaceProps {
@@ -20,7 +19,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
   const [retrySeed, setRetrySeed] = useState(0);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
-  const chatRef = useRef<Chat | null>(null);
+  const chatRef = useRef<InterviewChat | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingSendRef = useRef<string | null>(null);
   const retryCountRef = useRef(0);
@@ -65,7 +64,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
 
     const lower = raw.toLowerCase();
     if (lower.includes('api key not valid') || lower.includes('api_key_invalid')) {
-      return 'Sua chave do Gemini (GEMINI_API_KEY) é inválida. Volte na tela de configuração e cole uma chave válida.';
+      return 'Sua chave da API é inválida. Volte à tela de configuração e cole uma chave válida para o provedor escolhido.';
     }
     const retryAfter = parseRetryAfterSeconds(raw);
     const isRateLimit =
@@ -77,26 +76,23 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     if (isRateLimit) {
       const retryAfter = parseRetryAfterSeconds(raw);
       return [
-        'Limite de requisições do Gemini atingido (rate limit).',
-        'No free tier isso costuma acontecer ao ultrapassar o limite por minuto (ex.: 20 req/min).',
+        'Limite de requisições do provedor atingido (rate limit).',
         retryAfter ? `Sugestão: aguarde ${retryAfter}s e tente novamente.` : null,
         'Dica: se isso acontecer com frequência, use uma chave/projeto com billing habilitado ou reduza a quantidade de tentativas em sequência.',
         'Links úteis:',
-        '- ai.google.dev/gemini-api/docs/rate-limits',
       ]
         .filter(Boolean)
         .join('\n');
     }
     if (lower.includes('exceeded your current quota') || lower.includes('quota exceeded')) {
       return [
-        'Quota do Gemini excedida para essa chave/projeto.',
-        'Verifique no Google AI Studio/Console se seu projeto tem cota ativa e, se necessário, billing habilitado.',
+        'Quota excedida para essa chave/projeto.',
+        'Verifique no painel do provedor se o projeto tem créditos/cota e billing habilitado.',
         'Se preferir, troque a chave da API aqui na aplicação.',
-        'Link: ai.google.dev/gemini-api/docs/rate-limits',
       ].join('\n');
     }
     if (lower.includes('key') && lower.includes('invalid')) {
-      return 'Não consegui autenticar no Gemini. Verifique sua GEMINI_API_KEY e tente novamente.';
+      return 'Não consegui autenticar no provedor escolhido. Verifique a chave da API e tente novamente.';
     }
 
     return raw || 'Ocorreu um erro inesperado ao iniciar a entrevista.';
@@ -167,7 +163,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
     setError(null);
     try {
       registerApiCall();
-      const response: GenerateContentResponse = await chatRef.current.sendMessage({ message: msg });
+      const response: InterviewResponse = await chatRef.current.sendMessage({ message: msg });
       const content = response.text || '';
       setMessages((prev) => [...prev, { role: 'model', content }]);
       retryCountRef.current = 0;
@@ -208,7 +204,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
         chatRef.current = chat;
 
         registerApiCall();
-        const response: GenerateContentResponse = await chat.sendMessage({ 
+        const response: InterviewResponse = await chat.sendMessage({
           message: `Olá, sou o candidato ${config.userName}. Vamos iniciar a entrevista.` 
         });
         const content = response.text || '';
@@ -270,7 +266,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ config, onFinish, 
 
     try {
       registerApiCall();
-      const response: GenerateContentResponse = await chatRef.current.sendMessage({ message: userMsg });
+      const response: InterviewResponse = await chatRef.current.sendMessage({ message: userMsg });
       const content = response.text || '';
       const finalMessages: ChatMessage[] = [...newMessages, { role: 'model', content }];
       setMessages(finalMessages);

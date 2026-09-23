@@ -36,4 +36,16 @@ export interface FinalFeedback {
   weaknesses: string[];
   areasForImprovement: string;
   summary: string;
+  passProbability: number;
+  questionEvaluations: QuestionEvaluation[];
 }
+
+export interface QuestionEvaluation {
+  question: string;
+  answer: string;
+  correction: string;
+  guidance: string;
+  score: number;
+}
+
+export type AIProvider = 'gemini' | 'openai';

@@ -87,6 +87,7 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
         `Vaga: ${config?.jobTitle || '-'} (${String(config?.level || '-')})`,
         `Tipo: ${String(config?.interviewer || '-')}`,
         `Idioma: ${config?.language || '-'}`,
+        `Probabilidade estimada de aprovação: ${Math.round(report.passProbability)}%`,
       ];
       for (const line of metaLines) {
         y = ensureSpace(y, 6);
@@ -124,9 +125,12 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
       };
 
       transcript.forEach((t, idx) => {
+        const evaluation = report.questionEvaluations?.[idx];
         writeBlock(`Pergunta ${idx + 1}`, t.question);
         if (t.answer) writeBlock('Resposta', t.answer);
-        if (t.correction) writeBlock('Correção / Feedback', t.correction);
+        if (evaluation?.correction) writeBlock('Correção / Feedback', evaluation.correction);
+        if (evaluation?.guidance) writeBlock('Como melhorar', evaluation.guidance);
+        if (typeof evaluation?.score === 'number') writeBlock('Nota da resposta', `${evaluation.score}/100`);
         y += 2;
       });
 
@@ -236,6 +240,14 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
         </div>
 
         <div className="space-y-12">
+          <section className="p-8 bg-emerald-500/5 rounded-3xl border border-emerald-500/20">
+            <h3 className="text-emerald-400 font-black text-xs uppercase tracking-widest mb-3">
+              Probabilidade estimada de aprovação
+            </h3>
+            <div className="text-5xl font-black text-white">{Math.round(report.passProbability)}%</div>
+            <p className="text-xs text-slate-500 mt-3">Estimativa educacional baseada nesta simulação; não é garantia de contratação.</p>
+          </section>
+
           <section className="p-8 bg-indigo-500/5 rounded-3xl border border-indigo-500/10">
             <h3 className="text-indigo-400 font-black text-xs uppercase tracking-widest mb-4 flex items-center gap-2">
                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
@@ -279,6 +291,21 @@ export const FinalReport: React.FC<FinalReportProps> = ({ report, isLoading, err
               </ul>
             </div>
           </div>
+
+          <section className="space-y-4">
+            <h3 className="text-indigo-400 font-black text-xs uppercase tracking-widest">Avaliação por questão</h3>
+            {report.questionEvaluations?.map((evaluation, index) => (
+              <article key={index} className="p-6 bg-slate-900/80 rounded-3xl border border-white/5 space-y-3">
+                <div className="flex items-start justify-between gap-4">
+                  <h4 className="text-white font-bold">{index + 1}. {evaluation.question}</h4>
+                  <span className="shrink-0 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-300 text-xs font-bold">{evaluation.score}/100</span>
+                </div>
+                <p className="text-sm text-slate-400"><span className="font-bold text-slate-300">Sua resposta:</span> {evaluation.answer}</p>
+                <p className="text-sm text-slate-300"><span className="font-bold text-amber-300">Correção:</span> {evaluation.correction}</p>
+                <p className="text-sm text-slate-300"><span className="font-bold text-emerald-300">Como melhorar:</span> {evaluation.guidance}</p>
+              </article>
+            ))}
+          </section>
 
           <section className="p-10 bg-gradient-to-br from-slate-900 to-slate-950 rounded-[2.5rem] border border-white/5 shadow-inner">
             <h3 className="text-indigo-400 font-black text-xs uppercase tracking-widest mb-6 flex items-center gap-2">

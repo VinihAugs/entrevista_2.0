@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { AIProvider } from '../types';
 
 interface StepApiKeyProps {
   onContinue: () => void;
@@ -7,15 +8,28 @@ interface StepApiKeyProps {
 
 export const StepApiKey: React.FC<StepApiKeyProps> = ({ onContinue }) => {
   const [apiKey, setApiKey] = useState('');
+  const [provider, setProvider] = useState<AIProvider>('gemini');
   const [showApiKey, setShowApiKey] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem('GEMINI_API_KEY');
+      const savedProvider: AIProvider = window.localStorage.getItem('AI_PROVIDER') === 'openai' ? 'openai' : 'gemini';
+      setProvider(savedProvider);
+      const saved = window.localStorage.getItem(savedProvider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY');
       if (saved) setApiKey(saved);
     } catch {}
   }, []);
+
+  const changeProvider = (nextProvider: AIProvider) => {
+    setProvider(nextProvider);
+    setError(null);
+    try {
+      setApiKey(window.localStorage.getItem(nextProvider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY') || '');
+    } catch {
+      setApiKey('');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,12 +37,13 @@ export const StepApiKey: React.FC<StepApiKeyProps> = ({ onContinue }) => {
 
     const trimmed = apiKey.trim();
     if (!trimmed) {
-      setError('Cole sua GEMINI_API_KEY para continuar.');
+      setError(`Cole sua ${provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'} para continuar.`);
       return;
     }
 
     try {
-      window.localStorage.setItem('GEMINI_API_KEY', trimmed);
+      window.localStorage.setItem('AI_PROVIDER', provider);
+      window.localStorage.setItem(provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY', trimmed);
     } catch {}
 
     onContinue();
@@ -44,15 +59,27 @@ export const StepApiKey: React.FC<StepApiKeyProps> = ({ onContinue }) => {
         <header className="mb-8">
           <h2 className="text-3xl font-bold text-white mb-2">Chave da API</h2>
           <p className="text-slate-400">
-            Cole sua <span className="text-slate-200 font-semibold">GEMINI_API_KEY</span> para usar o entrevistador.
+            Escolha entre Gemini e OpenAI/Codex e informe a chave correspondente.
           </p>
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 min-h-0 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              {(['gemini', 'openai'] as AIProvider[]).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => changeProvider(option)}
+                  className={`p-3 rounded-2xl border font-semibold transition-colors ${provider === option ? 'bg-indigo-600 border-indigo-500 text-white' : 'bg-slate-900/50 border-slate-800 text-slate-400'}`}
+                >
+                  {option === 'openai' ? 'OpenAI / Codex' : 'Google Gemini'}
+                </button>
+              ))}
+            </div>
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-tighter ml-1">
-                GEMINI_API_KEY
+                {provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'}
               </label>
               <div className="relative">
                 <input
@@ -99,12 +126,12 @@ export const StepApiKey: React.FC<StepApiKeyProps> = ({ onContinue }) => {
               </div>
               {error && <p className="text-xs text-rose-300 whitespace-pre-wrap">{error}</p>}
               <p className="text-[11px] text-slate-500">
-                A chave fica salva apenas no seu navegador (localStorage). Você pode trocar depois quando quiser.
+                A chave fica salva no seu navegador (localStorage). Em produção, use um backend para não expô-la.
               </p>
               <p className="text-[11px] text-slate-500">
                 Não tem uma chave?{' '}
                 <a
-                  href="https://aistudio.google.com/api-keys"
+                  href={provider === 'openai' ? 'https://platform.openai.com/api-keys' : 'https://aistudio.google.com/api-keys'}
                   target="_blank"
                   rel="noreferrer"
                   className="text-indigo-300 hover:text-indigo-200 underline underline-offset-2"
